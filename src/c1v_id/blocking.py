@@ -159,18 +159,23 @@ def make_blocks(df: pd.DataFrame, strategies: list[str]) -> pd.DataFrame:
 
     for strategy in strategies:
         if strategy == "email_domain_last4":
-            blocks.append(df["email"].apply(email_domain_last4))
+            if "email" in df.columns:
+                blocks.append(df["email"].apply(email_domain_last4))
         elif strategy == "phone_last7":
-            blocks.append(df["phone"].apply(phone_last7))
+            if "phone" in df.columns:
+                blocks.append(df["phone"].apply(phone_last7))
         elif strategy == "name_fsa":
-            blocks.append(
-                df.apply(
-                    lambda r: name_fsa(r.get("first"), r.get("last"), r.get("postal")),
-                    axis=1,
+            # name_fsa needs first, last, and postal
+            if "first" in df.columns or "last" in df.columns:
+                blocks.append(
+                    df.apply(
+                        lambda r: name_fsa(r.get("first"), r.get("last"), r.get("postal")),
+                        axis=1,
+                    )
                 )
-            )
         elif strategy == "email_exact":
-            blocks.append(df["email"].apply(email_exact))
+            if "email" in df.columns:
+                blocks.append(df["email"].apply(email_exact))
         else:
             raise ValueError(f"Unknown blocking strategy: {strategy}")
 
