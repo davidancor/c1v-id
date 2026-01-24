@@ -28,33 +28,14 @@ Low-level functions are also available for custom pipelines.
 __version__ = "0.1.0"
 
 # High-level API (recommended)
-from c1v_id.resolver import IdentityResolver, MatchResult
-from c1v_id.config import ResolverConfig, Thresholds, Weights
-
-# Normalization functions
-from c1v_id.normalize import (
-    norm_email,
-    norm_phone,
-    norm_name,
-    norm_address,
-    fsa,
-)
-
 # Blocking strategies
 from c1v_id.blocking import (
     email_domain_last4,
-    phone_last7,
-    name_fsa,
     email_exact,
-    make_blocks,
     generate_pairs,
-)
-
-# Scoring functions
-from c1v_id.scoring import (
-    exact_match,
-    fuzzy_score,
-    score_pair,
+    make_blocks,
+    name_fsa,
+    phone_last7,
 )
 
 # Clustering
@@ -62,13 +43,31 @@ from c1v_id.clustering import (
     UnionFind,
     cluster_records,
 )
+from c1v_id.config import ResolverConfig, Thresholds, Weights
 
 # Golden records
 from c1v_id.golden import (
-    SurvivorshipRule,
-    survivorship,
-    build_golden_records,
     DEFAULT_SURVIVORSHIP_RULES,
+    SurvivorshipRule,
+    build_golden_records,
+    survivorship,
+)
+
+# Normalization functions
+from c1v_id.normalize import (
+    fsa,
+    norm_address,
+    norm_email,
+    norm_name,
+    norm_phone,
+)
+from c1v_id.resolver import IdentityResolver, MatchResult
+
+# Scoring functions
+from c1v_id.scoring import (
+    exact_match,
+    fuzzy_score,
+    score_pair,
 )
 
 __all__ = [

@@ -18,8 +18,7 @@ from typing import Literal
 
 import pandas as pd
 
-from .normalize import norm_email, norm_phone, fsa
-
+from .normalize import fsa, norm_email, norm_phone
 
 # Type alias for blocking strategy names
 BlockingStrategy = Literal["email_domain_last4", "phone_last7", "name_fsa", "email_exact"]

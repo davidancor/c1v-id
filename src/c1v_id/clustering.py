@@ -13,7 +13,6 @@ Union-Find (Disjoint Set Union) solves this efficiently:
 """
 
 from collections.abc import Iterable
-from typing import Any
 
 import pandas as pd
 

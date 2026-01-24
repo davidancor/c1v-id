@@ -15,7 +15,7 @@ from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
-from .normalize import norm_email, norm_phone, fsa
+from .normalize import fsa, norm_email, norm_phone
 
 
 def exact_match(a: str | None, b: str | None) -> bool:

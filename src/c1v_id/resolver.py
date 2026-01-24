@@ -23,10 +23,10 @@ import pandas as pd
 
 from c1v_id.blocking import generate_pairs, make_blocks
 from c1v_id.clustering import UnionFind
-from c1v_id.config import ResolverConfig, Thresholds
+from c1v_id.config import ResolverConfig
 from c1v_id.golden import build_golden_records
 from c1v_id.normalize import norm_address, norm_email, norm_name, norm_phone
-from c1v_id.scoring import fuzzy_score, score_pair
+from c1v_id.scoring import fuzzy_score
 
 
 @dataclass

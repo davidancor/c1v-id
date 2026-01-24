@@ -9,7 +9,6 @@ Normalization is critical because the same person might appear as:
 """
 
 import re
-from typing import Optional
 
 
 def norm_email(email: str | None) -> str | None:
