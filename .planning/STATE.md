@@ -2,14 +2,14 @@
 
 ## Current Phase
 
-**Phase 2: API Polish + Configuration**
+**Phase 3: Testing + Documentation**
 
-Goal: Create clean public API surface with IdentityResolver class and configurable options.
+Goal: Comprehensive test suite and documentation for developer adoption.
 
 ## Progress
 
 - [x] Phase 1: Package Structure + Core Extraction ✓
-- [ ] Phase 2: API Polish + Configuration
+- [x] Phase 2: API Polish + Configuration ✓
 - [ ] Phase 3: Testing + Documentation
 - [ ] Phase 4: PyPI Publishing + GitHub Setup
 
@@ -29,14 +29,30 @@ Goal: Create clean public API surface with IdentityResolver class and configurab
 | `clustering.py` | `UnionFind`, `cluster_records` |
 | `golden.py` | `SurvivorshipRule`, `survivorship`, `build_golden_records` |
 
+## Phase 2 Summary (Completed)
+
+**What was built:**
+- `config.py` — Configuration dataclasses (ResolverConfig, Thresholds, Weights)
+- `resolver.py` — High-level IdentityResolver class
+
+**New exports:**
+| Class | Purpose |
+|-------|---------|
+| `IdentityResolver` | Main entry point — `resolve()`, `match()`, `find_matches()` |
+| `MatchResult` | Explainable match result with score, decision, matched_on |
+| `ResolverConfig` | Configuration container |
+| `Thresholds` | auto_merge, needs_review, no_match thresholds |
+| `Weights` | Per-field weights (email, phone, name, address) |
+
 **Verified:**
-- Package installs via `pip install -e .`
-- All 21 exports import without errors
-- Normalization, blocking, scoring, clustering all tested
+- `match()` returns explainable results with field_scores
+- `resolve()` batch processes records into golden records
+- `find_matches()` finds matching candidates
+- Custom config (thresholds, weights) works
 
 ## Active Work
 
-*Ready to begin Phase 2*
+*Ready to begin Phase 3*
 
 ## Blockers
 
@@ -44,7 +60,7 @@ Goal: Create clean public API surface with IdentityResolver class and configurab
 
 ## Session Context
 
-*Phase 1 completed: 2026-01-24*
+*Phase 2 completed: 2026-01-24*
 
 ---
 

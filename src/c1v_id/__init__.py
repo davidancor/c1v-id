@@ -4,19 +4,32 @@ c1v-id: Identity resolution for AI applications.
 Resolve duplicate records into unified golden records in 10 lines of Python.
 
 Quick example:
-    >>> from c1v_id import norm_email, UnionFind, SurvivorshipRule
-    >>> norm_email("John.Doe+tag@Gmail.com")
-    'johndoe@gmail.com'
+    >>> from c1v_id import IdentityResolver
+    >>> resolver = IdentityResolver()
+    >>> records = [
+    ...     {"email": "john@gmail.com", "name": "John Doe"},
+    ...     {"email": "john@gmail.com", "name": "J. Doe"},
+    ... ]
+    >>> golden = resolver.resolve(records)
+    >>> len(golden)
+    1
 
-Full pipeline:
-    1. Normalize data (norm_email, norm_phone, norm_name)
-    2. Create blocking keys (email_domain_last4, phone_last7, name_fsa)
-    3. Score pairs within blocks (score_pair, fuzzy_score)
-    4. Cluster matches transitively (UnionFind, cluster_records)
-    5. Build golden records (build_golden_records, SurvivorshipRule)
+Match two records:
+    >>> result = resolver.match(
+    ...     {"email": "john@gmail.com", "name": "John"},
+    ...     {"email": "john@gmail.com", "name": "Johnny"}
+    ... )
+    >>> result.score, result.decision
+    (0.95, 'auto_merge')
+
+Low-level functions are also available for custom pipelines.
 """
 
 __version__ = "0.1.0"
+
+# High-level API (recommended)
+from c1v_id.resolver import IdentityResolver, MatchResult
+from c1v_id.config import ResolverConfig, Thresholds, Weights
 
 # Normalization functions
 from c1v_id.normalize import (
@@ -61,6 +74,12 @@ from c1v_id.golden import (
 __all__ = [
     # Version
     "__version__",
+    # High-level API
+    "IdentityResolver",
+    "MatchResult",
+    "ResolverConfig",
+    "Thresholds",
+    "Weights",
     # Normalization
     "norm_email",
     "norm_phone",
