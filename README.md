@@ -10,6 +10,35 @@ AI agents that interact with customers, CRMs, or any system of record face a cri
 
 **c1v-id** is an open-source identity resolution library that sits between the agent and the system of record, answering identity queries in milliseconds. It uses probabilistic record linkage with blocking strategies (~O(n) vs naive O(n²)), weighted multi-field scoring, and transitive clustering. Designed as a drop-in for LangChain agents, n8n workflows, and RAG pipelines. Zero ML dependencies. Configurable survivorship rules.
 
+## Use Cases
+
+- **AI Agents**: Check if a customer exists before creating a new record
+- **CRM Deduplication**: Merge duplicate contacts from multiple sources
+- **Lead Routing**: Match incoming leads to existing opportunities
+- **Customer Support**: Find customer context across fragmented records
+- **Data Migration**: Deduplicate when merging systems
+
+### vs. Enterprise CDPs (Segment, mParticle)
+
+| | c1v-id | Enterprise CDP |
+|---|--------|----------------|
+| **Cost** | Free | $100K+/year |
+| **Data Location** | Your infrastructure | Their cloud |
+| **Customization** | Full control | Limited |
+| **Integration** | Any Python app | Vendor lock-in |
+
+Enterprise CDPs solve identity as part of a larger platform. c1v-id gives you just the identity resolution piece to embed anywhere.
+
+## Core Concepts
+
+| Concept | What It Does | Why It Matters |
+|---------|--------------|----------------|
+| **Normalization** | Cleans emails, phones, names | `John.Doe+tag@Gmail.com` → `johndoe@gmail.com` |
+| **Blocking** | Groups likely matches | Reduces O(n²) to ~O(n) |
+| **Scoring** | Calculates similarity | Weighted fuzzy matching across fields |
+| **Clustering** | Groups transitive matches | If A≈B and B≈C, then A∈C |
+| **Golden Records** | Merges duplicates | Best value wins per survivorship rules |
+
 ## Installation
 
 ```bash
@@ -100,26 +129,7 @@ Splink is powerful for large-scale data linkage projects with dedicated analysts
 
 dedupe requires interactive labeling to train a model. c1v-id works out of the box with sensible defaults.
 
-### vs. Enterprise CDPs (Segment, mParticle)
 
-| | c1v-id | Enterprise CDP |
-|---|--------|----------------|
-| **Cost** | Free | $100K+/year |
-| **Data Location** | Your infrastructure | Their cloud |
-| **Customization** | Full control | Limited |
-| **Integration** | Any Python app | Vendor lock-in |
-
-Enterprise CDPs solve identity as part of a larger platform. c1v-id gives you just the identity resolution piece to embed anywhere.
-
-## Core Concepts
-
-| Concept | What It Does | Why It Matters |
-|---------|--------------|----------------|
-| **Normalization** | Cleans emails, phones, names | `John.Doe+tag@Gmail.com` → `johndoe@gmail.com` |
-| **Blocking** | Groups likely matches | Reduces O(n²) to ~O(n) |
-| **Scoring** | Calculates similarity | Weighted fuzzy matching across fields |
-| **Clustering** | Groups transitive matches | If A≈B and B≈C, then A∈C |
-| **Golden Records** | Merges duplicates | Best value wins per survivorship rules |
 
 ## Low-Level API
 
@@ -172,13 +182,7 @@ rules = {
 golden = build_golden_records(df, clusters, rules, source_priority=["crm", "web"])
 ```
 
-## Use Cases
 
-- **AI Agents**: Check if a customer exists before creating a new record
-- **CRM Deduplication**: Merge duplicate contacts from multiple sources
-- **Lead Routing**: Match incoming leads to existing opportunities
-- **Customer Support**: Find customer context across fragmented records
-- **Data Migration**: Deduplicate when merging systems
 
 ## License
 
