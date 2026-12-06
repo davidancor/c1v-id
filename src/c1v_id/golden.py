@@ -13,10 +13,14 @@ With MOST_RECENT for email, the golden record gets john@new.com.
 With FIRST_NON_NULL for phone, the golden record gets 555-1234.
 """
 
+import uuid
+from collections.abc import Mapping
 from enum import Enum
 from typing import Any
 
 import pandas as pd
+
+from c1v_id.normalize import norm_uuid
 
 
 class SurvivorshipRule(str, Enum):
@@ -42,6 +46,7 @@ class SurvivorshipRule(str, Enum):
 DEFAULT_SURVIVORSHIP_RULES: dict[str, SurvivorshipRule] = {
     "email": SurvivorshipRule.MOST_RECENT,
     "phone": SurvivorshipRule.MOST_RECENT,
+    "name": SurvivorshipRule.LONGEST,
     "first": SurvivorshipRule.FIRST_NON_NULL,
     "last": SurvivorshipRule.FIRST_NON_NULL,
     "address": SurvivorshipRule.LONGEST,
@@ -52,7 +57,7 @@ DEFAULT_SURVIVORSHIP_RULES: dict[str, SurvivorshipRule] = {
 
 def survivorship(
     group: pd.DataFrame,
-    rules: dict[str, str | SurvivorshipRule],
+    rules: Mapping[str, str | SurvivorshipRule],
     source_priority: list[str],
 ) -> dict[str, Any]:
     """Apply survivorship rules to create a golden record from a cluster.
@@ -92,14 +97,26 @@ def survivorship(
             lambda s: source_priority.index(s) if s in source_priority else len(source_priority)
         )
         sort_cols = ["_priority"]
+        ascending = [True]
         if "updated_at" in g.columns:
             sort_cols.append("updated_at")
-        g = g.sort_values(sort_cols, ascending=[True, False], na_position="last")
+            ascending.append(False)
+        g = g.sort_values(sort_cols, ascending=ascending, na_position="last")
     elif "updated_at" in g.columns:
         g = g.sort_values("updated_at", ascending=False, na_position="last")
 
     # Apply survivorship rules for each field
-    standard_fields = ["email", "phone", "first", "last", "address", "postal", "city", "region"]
+    standard_fields = [
+        "email",
+        "phone",
+        "name",
+        "first",
+        "last",
+        "address",
+        "postal",
+        "city",
+        "region",
+    ]
 
     for field in standard_fields:
         if field not in g.columns:
@@ -151,11 +168,26 @@ def survivorship(
     return result
 
 
+def _resolve_cluster_uuid(
+    cluster_df: pd.DataFrame,
+    uuid_field: str,
+    assigned_uuids: set[str],
+) -> str:
+    """Select an existing canonical UUID for the cluster or mint a new UUIDv4."""
+    if uuid_field in cluster_df.columns:
+        for val in cluster_df[uuid_field]:
+            candidate = norm_uuid(val)
+            if candidate and candidate not in assigned_uuids:
+                return candidate
+    return str(uuid.uuid4())
+
+
 def build_golden_records(
     df: pd.DataFrame,
     clusters: dict[int, list[int]],
-    rules: dict[str, str | SurvivorshipRule] | None = None,
+    rules: Mapping[str, str | SurvivorshipRule] | None = None,
     source_priority: list[str] | None = None,
+    uuid_field: str = "uuid",
 ) -> pd.DataFrame:
     """Build golden records for all clusters.
 
@@ -167,41 +199,37 @@ def build_golden_records(
         clusters: Dict mapping cluster_id → list of record indices
         rules: Survivorship rules per field (uses defaults if None)
         source_priority: Ordered source names (highest priority first)
+        uuid_field: Column name carrying entity UUIDs (default: "uuid")
 
     Returns:
         DataFrame with one golden record per cluster, including:
         - All survived field values
-        - cluster_id: The cluster identifier
+        - uuid (or uuid_field): Canonical entity UUID (retained if present, else UUIDv4)
+        - cluster_id: Same canonical entity UUID
         - source_count: Number of records merged
         - sources: List of source systems represented
         - source_ids: List of (source, id) tuples for traceability
-
-    Examples:
-        >>> df = pd.DataFrame({
-        ...     "id": ["r1", "r2", "r3"],
-        ...     "email": ["a@x.com", "a@x.com", "b@y.com"],
-        ...     "source": ["crm", "web", "crm"]
-        ... })
-        >>> clusters = {0: [0, 1], 2: [2]}  # r1+r2 merged, r3 alone
-        >>> golden = build_golden_records(df, clusters)
-        >>> len(golden)
-        2
     """
-    if rules is None:
-        rules = DEFAULT_SURVIVORSHIP_RULES
+    resolved_rules: Mapping[str, str | SurvivorshipRule] = (
+        DEFAULT_SURVIVORSHIP_RULES if rules is None else rules
+    )
 
     if source_priority is None:
         source_priority = []
 
     golden_records = []
+    assigned_uuids: set[str] = set()
 
-    for cluster_id, member_indices in clusters.items():
+    for _cluster_key, member_indices in clusters.items():
         # Get all records in this cluster
         cluster_df = df.loc[member_indices]
 
         # Apply survivorship to get golden record
-        golden = survivorship(cluster_df, rules, source_priority)
-        golden["cluster_id"] = cluster_id
+        golden = survivorship(cluster_df, resolved_rules, source_priority)
+        entity_uuid = _resolve_cluster_uuid(cluster_df, uuid_field, assigned_uuids)
+        assigned_uuids.add(entity_uuid)
+        golden[uuid_field] = entity_uuid
+        golden["cluster_id"] = entity_uuid
 
         golden_records.append(golden)
 

@@ -9,6 +9,42 @@ Normalization is critical because the same person might appear as:
 """
 
 import re
+import uuid as _uuid
+from typing import Any
+
+# Common role/shared email local parts that identify a team/company inbox,
+# not an individual person. Excluded from Tier-1B unique-contact auto-merge.
+ROLE_EMAIL_PREFIXES: frozenset[str] = frozenset(
+    {
+        "admin",
+        "billing",
+        "careers",
+        "contact",
+        "customerservice",
+        "enquiries",
+        "hello",
+        "help",
+        "hr",
+        "info",
+        "inquiries",
+        "jobs",
+        "legal",
+        "mail",
+        "marketing",
+        "no-reply",
+        "noreply",
+        "office",
+        "postmaster",
+        "press",
+        "privacy",
+        "sales",
+        "security",
+        "service",
+        "support",
+        "team",
+        "webmaster",
+    }
+)
 
 
 def norm_email(email: str | None) -> str | None:
@@ -34,7 +70,7 @@ def norm_email(email: str | None) -> str | None:
         >>> norm_email(None)
         None
     """
-    if not email or not isinstance(email, str):
+    if not isinstance(email, str) or not email:
         return None
 
     email = email.strip().lower()
@@ -75,7 +111,7 @@ def norm_phone(phone: str | None) -> str | None:
         >>> norm_phone("123")  # Too short
         None
     """
-    if not phone or not isinstance(phone, str):
+    if not isinstance(phone, str) or not phone:
         return None
 
     # Extract digits only
@@ -114,10 +150,11 @@ def norm_name(name: str | None) -> str | None:
         >>> norm_name(None)
         None
     """
-    if not name or not isinstance(name, str):
+    if not isinstance(name, str) or not name:
         return None
 
-    return re.sub(r"\s+", " ", name.strip().lower())
+    cleaned = re.sub(r"\s+", " ", name.strip().lower())
+    return cleaned or None
 
 
 def norm_address(address: str | None) -> str | None:
@@ -140,33 +177,29 @@ def norm_address(address: str | None) -> str | None:
         >>> norm_address("456 Park Ave")
         '456 park avenue'
     """
-    if not address or not isinstance(address, str):
+    if not isinstance(address, str) or not address:
         return None
 
     # Basic cleanup
     addr = address.strip().lower()
+    if not addr:
+        return None
 
     # Remove extra spaces
     addr = re.sub(r"\s+", " ", addr)
 
-    # Standardize common abbreviations
-    replacements = {
-        " st ": " street ",
-        " st.": " street",
-        " ave ": " avenue ",
-        " ave.": " avenue",
-        " rd ": " road ",
-        " rd.": " road",
-        " dr ": " drive ",
-        " dr.": " drive",
-        " ln ": " lane ",
-        " ln.": " lane",
-        " blvd ": " boulevard ",
-        " blvd.": " boulevard",
-    }
+    # Standardize common abbreviations (handles end-of-string, periods, and commas)
+    abbreviations = (
+        (r"\bst\b\.?", "street"),
+        (r"\bave\b\.?", "avenue"),
+        (r"\brd\b\.?", "road"),
+        (r"\bdr\b\.?", "drive"),
+        (r"\bln\b\.?", "lane"),
+        (r"\bblvd\b\.?", "boulevard"),
+    )
 
-    for old, new in replacements.items():
-        addr = addr.replace(old, new)
+    for pattern, full in abbreviations:
+        addr = re.sub(pattern, full, addr)
 
     return addr
 
@@ -191,7 +224,7 @@ def fsa(postal: str | None) -> str | None:
         >>> fsa("AB")  # Too short
         None
     """
-    if not postal or not isinstance(postal, str):
+    if not isinstance(postal, str) or not postal:
         return None
 
     # Remove all non-alphanumeric characters
@@ -199,3 +232,60 @@ def fsa(postal: str | None) -> str | None:
 
     # Return first 3 characters if available
     return clean[:3] if len(clean) >= 3 else None
+
+
+def is_role_email(
+    email: str | None,
+    prefixes: frozenset[str] = ROLE_EMAIL_PREFIXES,
+) -> bool:
+    """Return True if email is a role/shared inbox (e.g. info@, sales@, support@)."""
+    norm = norm_email(email)
+    if not norm:
+        return False
+    local, _, _ = norm.partition("@")
+    return local in prefixes
+
+
+def norm_postal(postal: str | None) -> str | None:
+    """Normalize a full postal/ZIP code for exact comparison.
+
+    Strips whitespace and punctuation, uppercases, and normalizes 9-digit US
+    ZIP+4 codes to their 5-digit core so '10001' matches '10001-1234'.
+    """
+    if not isinstance(postal, str) or not postal:
+        return None
+
+    clean = re.sub(r"\W+", "", postal).upper()
+    if len(clean) < 3:
+        return None
+
+    if len(clean) == 9 and clean.isdigit():
+        return clean[:5]
+
+    return clean
+
+
+def norm_uuid(value: Any) -> str | None:
+    """Normalize a UUID / entity identifier string.
+
+    Canonicalizes RFC-4122 UUIDs to lowercase hyphenated form and preserves
+    non-empty custom entity ID strings. Returns None for None/NaN/empty values.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, _uuid.UUID):
+        return str(value)
+    if isinstance(value, float):
+        # NaN or numeric float is not a valid UUID
+        return None
+    if not isinstance(value, str) and type(value).__name__ in ("NAType", "NaTType"):
+        return None
+    raw = value if isinstance(value, str) else str(value)
+    cleaned = raw.strip()
+    if not cleaned:
+        return None
+
+    try:
+        return str(_uuid.UUID(cleaned))
+    except ValueError:
+        return cleaned

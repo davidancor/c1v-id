@@ -11,11 +11,16 @@ Scoring approaches:
 - score_pair: Weighted combination of multiple field comparisons
 """
 
+import re
 from typing import Any, Literal
 
 from rapidfuzz import fuzz
 
 from .normalize import fsa, norm_email, norm_phone
+
+_LEADING_STREET_NUM_RE = re.compile(
+    r"^\s*(?:(?:apt|unit|suite|ste|#)\s*[a-z0-9-]+\s*[-,]?\s+)?(\d+[a-z]?)\b"
+)
 
 
 def exact_match(a: str | None, b: str | None) -> bool:
@@ -47,7 +52,7 @@ def exact_match(a: str | None, b: str | None) -> bool:
 def fuzzy_score(
     a: str | None,
     b: str | None,
-    method: Literal["jaro_winkler", "levenshtein", "ratio"] = "jaro_winkler",
+    method: Literal["jaro_winkler", "levenshtein", "ratio", "token_sort_ratio"] = "jaro_winkler",
 ) -> float:
     """Calculate fuzzy similarity between two strings.
 
@@ -81,10 +86,37 @@ def fuzzy_score(
     if method == "jaro_winkler":
         # WRatio handles case and partial matching well
         return fuzz.WRatio(a, b) / 100.0
+    elif method == "token_sort_ratio":
+        return fuzz.token_sort_ratio(a, b) / 100.0
     elif method == "levenshtein":
         return fuzz.ratio(a, b) / 100.0
     else:  # ratio
         return fuzz.ratio(a, b) / 100.0
+
+
+def _leading_street_number(address: str) -> str | None:
+    """Extract leading street number (e.g. '123' or '123a') from a normalized address."""
+    match = _LEADING_STREET_NUM_RE.match(address.strip().lower())
+    return match.group(1) if match else None
+
+
+def address_score(a: str | None, b: str | None) -> float:
+    """Calculate similarity between two normalized street addresses.
+
+    Uses ``token_sort_ratio`` (avoiding WRatio's ``partial_token_set_ratio``
+    inflation when unrelated addresses share only a city/province token) and
+    vetoes the match to ``0.0`` if both addresses have differing leading street
+    numbers.
+    """
+    if not isinstance(a, str) or not isinstance(b, str) or not a or not b:
+        return 0.0
+
+    num_a = _leading_street_number(a)
+    num_b = _leading_street_number(b)
+    if num_a is not None and num_b is not None and num_a != num_b:
+        return 0.0
+
+    return fuzz.token_sort_ratio(a, b) / 100.0
 
 
 def score_pair(

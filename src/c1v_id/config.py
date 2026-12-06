@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from c1v_id.golden import SurvivorshipRule
+from c1v_id.normalize import ROLE_EMAIL_PREFIXES
 
 
 @dataclass
@@ -113,10 +114,23 @@ class ResolverConfig:
     thresholds: Thresholds = field(default_factory=Thresholds)
     weights: Weights = field(default_factory=Weights)
     blocking_strategies: list[str] = field(
-        default_factory=lambda: ["email_domain_last4", "phone_last7", "name_fsa"]
+        default_factory=lambda: [
+            "uuid_exact",
+            "email_domain_last4",
+            "phone_last7",
+            "name_fsa",
+            "postal_exact",
+        ]
     )
     survivorship_rules: dict[str, SurvivorshipRule] = field(default_factory=dict)
     source_priority: list[str] = field(default_factory=list)
+    uuid_field: str = "uuid"
+    quorum_min_matches: int = 3
+    review_min_matches: int = 2
+    name_threshold: float = 0.85
+    address_threshold: float = 0.85
+    first_name_clash_threshold: float = 0.5
+    role_email_prefixes: frozenset[str] = field(default_factory=lambda: ROLE_EMAIL_PREFIXES)
 
     def __post_init__(self) -> None:
         """Apply defaults for survivorship rules if not provided."""
@@ -124,7 +138,9 @@ class ResolverConfig:
             self.survivorship_rules = {
                 "email": SurvivorshipRule.MOST_RECENT,
                 "phone": SurvivorshipRule.MOST_RECENT,
+                "name": SurvivorshipRule.LONGEST,
                 "first": SurvivorshipRule.FIRST_NON_NULL,
                 "last": SurvivorshipRule.FIRST_NON_NULL,
                 "address": SurvivorshipRule.LONGEST,
+                "postal": SurvivorshipRule.FIRST_NON_NULL,
             }

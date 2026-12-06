@@ -25,7 +25,7 @@ Match two records:
 Low-level functions are also available for custom pipelines.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 # High-level API (recommended)
 # Blocking strategies
@@ -36,6 +36,8 @@ from c1v_id.blocking import (
     make_blocks,
     name_fsa,
     phone_last7,
+    postal_exact,
+    uuid_exact,
 )
 
 # Clustering
@@ -55,16 +57,21 @@ from c1v_id.golden import (
 
 # Normalization functions
 from c1v_id.normalize import (
+    ROLE_EMAIL_PREFIXES,
     fsa,
+    is_role_email,
     norm_address,
     norm_email,
     norm_name,
     norm_phone,
+    norm_postal,
+    norm_uuid,
 )
 from c1v_id.resolver import IdentityResolver, MatchResult
 
 # Scoring functions
 from c1v_id.scoring import (
+    address_score,
     exact_match,
     fuzzy_score,
     score_pair,
@@ -80,19 +87,26 @@ __all__ = [
     "Thresholds",
     "Weights",
     # Normalization
+    "ROLE_EMAIL_PREFIXES",
     "norm_email",
     "norm_phone",
     "norm_name",
     "norm_address",
+    "norm_postal",
+    "norm_uuid",
+    "is_role_email",
     "fsa",
     # Blocking
+    "uuid_exact",
     "email_domain_last4",
     "phone_last7",
     "name_fsa",
     "email_exact",
+    "postal_exact",
     "make_blocks",
     "generate_pairs",
     # Scoring
+    "address_score",
     "exact_match",
     "fuzzy_score",
     "score_pair",
